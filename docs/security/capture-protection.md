@@ -20,4 +20,4 @@ Use the control only for ordinary user-directed confidentiality in supported cap
 
 ## Verification state
 
-The controller's state policy and error handling have deterministic tests using mocked native API outcomes. Those tests do not prove native Windows behavior, WPF/WebView2 capture compatibility, or behavior in third-party capture software. See [OVERLAY-005D acceptance](../acceptance/overlay-005d.md) for exact local and manual acceptance steps. The feature remains pending until those checks are completed.
+The controller's state policy and error handling have deterministic tests using mocked native API outcomes. The user reports that the OVERLAY-005D functional acceptance passed and screenshot compatibility was demonstrated on a tested route. This does not prove behavior in every third-party capture tool, GPU path, or future Windows build. See [OVERLAY-005D acceptance](../acceptance/overlay-005d.md) for the reported evidence and limits.

@@ -1,79 +1,235 @@
-﻿# ChatOverlay
+# ChatOverlay
 
-ChatOverlay is a Windows x64 WPF desktop shell that hosts the public ChatGPT website in Microsoft WebView2. It uses the user's normal website sign-in and does not use the OpenAI API.
+<p align="center">
+  <img src="assets/ChatOverlay-Logo.png" alt="ChatOverlay speech-bubble logo" width="112">
+</p>
 
-## Requirements
+<p align="center"><strong>Your ChatGPT workspace, always within reach.</strong></p>
 
-- Windows x64.
-- .NET SDK 10.0.404 (selected by `global.json`; patch roll-forward is allowed).
-- Microsoft Edge WebView2 Evergreen Runtime.
-- PowerShell 7 or Windows PowerShell 5.1.
-- Network access to `https://api.nuget.org/v3/index.json` for first restore.
+<p align="center">
+  <img alt="Version 1.0.0" src="https://img.shields.io/badge/version-1.0.0-5267C3?style=flat-square">
+  <img alt="Windows x64" src="https://img.shields.io/badge/platform-Windows%20x64-0078D4?style=flat-square">
+  <img alt=".NET 10" src="https://img.shields.io/badge/.NET-10-512BD4?style=flat-square">
+  <img alt="Tests passed: 133 of 133 in Debug and Release" src="https://img.shields.io/badge/tests-133%2F133%20Debug%20%7C%20133%2F133%20Release-passed-2E8B57?style=flat-square">
+  <img alt="Accepted for personal use" src="https://img.shields.io/badge/release-accepted%20for%20personal%20use-2E8B57?style=flat-square">
+</p>
 
-## Setup and commands
+ChatOverlay is a small Windows desktop app that keeps the **official ChatGPT website** close while you work. It gives ChatGPT its own window, a movable floating launcher, and quick ways to bring the window back without hunting through browser tabs.
 
-Run from the repository root in PowerShell:
+<p align="center">
+  <img src="docs/images/chatoverlay-expanded.png" alt="Expanded ChatOverlay window with private conversation details redacted" width="700">
+</p>
+<p align="center"><em>The expanded ChatOverlay window. The conversation title and message text are hidden in this public documentation copy.</em></p>
 
-```powershell
-./scripts/restore.ps1
-./scripts/build.ps1 -Configuration Debug
-./scripts/build.ps1 -Configuration Release
-./scripts/test.ps1
-./scripts/verify-format.ps1
-./scripts/run.ps1
-./scripts/audit.ps1
+## Contents
+
+- [Why I built ChatOverlay](#why-i-built-chatoverlay)
+- [What you can do](#what-you-can-do)
+- [Your ChatGPT account](#your-chatgpt-account)
+- [Install and get started](#install-and-get-started)
+- [Everyday use](#everyday-use)
+- [Privacy and security](#privacy-and-security)
+- [Troubleshooting](#troubleshooting)
+- [Release status](#release-status)
+- [Build from source](#build-from-source)
+
+## Why I built ChatOverlay
+
+I wanted to reach ChatGPT while I was working without constantly switching browser tabs or breaking my train of thought. I started with a small personal experiment and shaped it into a standalone Windows application: one focused window, a launcher I can move out of the way, and a shortcut that brings it back when I need it.
+
+## What you can do
+
+| Feature | How it helps |
+|---|---|
+| Always-on-top window | Keep ChatGPT visible above other windows when that suits your workflow. |
+| Floating launcher | Drag the compact launcher where it is convenient, then click it to restore ChatOverlay. Its dragged position lasts for the current run and resets on the next launch. |
+| Collapse and restore | Collapse the browser window without ending the session, then restore it from the launcher, tray, or shortcut. |
+| Custom global shortcut | Use `Ctrl+Alt+Space` by default, record another supported combination, or turn the shortcut off in Settings. |
+| Persistent sign-in and conversations | Continue using your existing ChatGPT session and open previous conversations through the website. |
+| System tray | Open or collapse the app, change Always on top or Hide Conversation, open Settings, or exit. |
+| Saved preferences | Keep Always on top, Capture Protection preference, and your shortcut selection between launches. |
+| Hide Conversation | Temporarily replace the browser surface with a neutral panel while leaving the browser session open. |
+| Optional Capture Protection | Ask Windows to exclude the main ChatOverlay window from supported capture APIs. This is best-effort and may not work with every capture method. |
+| Browser recovery | Recover from some WebView2 failures with bounded automatic recovery and a manual retry path. |
+| Single-instance behavior | A second launch activates the existing ChatOverlay window in the current Windows logon session. |
+| Native Windows installer | Install per-user without an elevation prompt, with an optional desktop shortcut. |
+
+## Your ChatGPT account
+
+ChatOverlay hosts the **official ChatGPT website** using Microsoft WebView2. It uses your existing ChatGPT account and website sign-in:
+
+- No OpenAI API key is needed.
+- There are no separate API credits, ChatOverlay subscription, or ChatOverlay account.
+- ChatOverlay does not operate a custom backend service.
+
+ChatGPT models, subscriptions, features, and usage limits remain governed by your existing ChatGPT account. ChatOverlay does not provide unrestricted or free access to paid ChatGPT features.
+
+## Install and get started
+
+### Requirements
+
+- **Windows x64** on an operating-system version supported by .NET 10. Current .NET support limits Windows 10 to Enterprise/LTSC editions; see [Microsoft's Windows support matrix](https://learn.microsoft.com/en-us/dotnet/core/install/windows).
+- **Microsoft Edge WebView2 Evergreen Runtime.** [Download WebView2 from Microsoft](https://developer.microsoft.com/microsoft-edge/webview2/). Having the Edge browser installed by itself does not confirm that the runtime is available.
+- The packaged app is self-contained: you do **not** need the .NET SDK, Visual Studio, Git, PowerShell, or Inno Setup to install and use it.
+
+### Installer
+
+The accepted installer is `artifacts/installer/ChatOverlay-Setup-1.0.0-x64.exe` in the release workspace. A public GitHub Releases download has not been established; the `artifacts/` directory is local build output and may not be present in a source checkout. If you receive the installer separately, use a source you trust and verify its SHA-256 before running it. The installer and application are unsigned, so Windows may show a publisher trust or SmartScreen warning.
+
+Expected installer SHA-256:
+
+```text
+5af3a34dde3abbefc707ae4598434dfa0f1103dbe4e610dec48c87833dfc75e6
 ```
 
-The scripts work from any current directory, validate the SDK selected by `global.json`, set process-only .NET CLI and NuGet cache paths under `.local-tooling/`, and restore with the repository `NuGet.Config`. Normal restore uses `--locked-mode`; after an intentional dependency update use `./scripts/restore.ps1 -UpdateLockFiles` and review the lock-file changes. No administrator rights or permanent environment changes are required. Run restore before build/test/format because those scripts use `--no-restore`.
+In PowerShell, compare the calculated checksum with the value above:
 
-## Performance measurement
+```powershell
+$actual = (Get-FileHash .\artifacts\installer\ChatOverlay-Setup-1.0.0-x64.exe -Algorithm SHA256).Hash.ToLowerInvariant()
+if ($actual -ne '5af3a34dde3abbefc707ae4598434dfa0f1103dbe4e610dec48c87833dfc75e6') { throw 'Checksum mismatch' }
+$actual
+```
 
-Use `./scripts/measure-performance.ps1 -Scenario 'Expanded idle' -Configuration Auto -DurationSeconds 60` to sample the discovered ChatOverlay build and descendant WebView2 processes. Run `./scripts/test-measure-performance.ps1` for deterministic sampler regression tests. Procedures and interpretation limits are documented in `docs/performance/baseline.md`.
+### Install and sign in
 
-## Release packaging
+1. Confirm that the WebView2 Evergreen Runtime is installed. If it is missing, install it from [Microsoft's WebView2 download page](https://developer.microsoft.com/microsoft-edge/webview2/), then start Setup again. ChatOverlay Setup does not install the runtime for you.
+2. Run `ChatOverlay-Setup-1.0.0-x64.exe`. Setup installs per-user under `%LOCALAPPDATA%\Programs\ChatOverlay`; administrator elevation is not required.
+3. Choose whether to create the optional desktop shortcut. The Start menu shortcut is created by default.
+4. Start ChatOverlay from the Start menu or desktop shortcut.
+5. Sign in using ChatGPT's normal website flow if needed. ChatOverlay does not ask for or store a separate password.
 
-**ChatOverlay 1.0.0 — ACCEPTED_FOR_PERSONAL_USE. OVERLAY-007 — INSTALLED_APPLICATION_ACCEPTED.** The accepted installer is `artifacts/installer/ChatOverlay-Setup-1.0.0-x64.exe`; verify its SHA-256 using `docs/release/release-notes-1.0.0.md` before running it. Installation is per-user under `%LOCALAPPDATA%\Programs\ChatOverlay` and does not request elevation. Windows x64 and Microsoft Edge WebView2 Evergreen Runtime are required. The self-contained package includes .NET, but the WebView2 Runtime is separate and must already be installed; setup detects it and shows Microsoft's download guidance if it is missing. Do not treat the Edge browser alone as proof the runtime is installed.
+<p align="center">
+  <img src="docs/images/chatoverlay-desktop-shortcut.png" alt="ChatOverlay shortcut on the Windows desktop" width="150">
+</p>
+<p align="center"><em>The installed desktop shortcut, shown with its ChatOverlay icon.</em></p>
 
-The application hosts the public ChatGPT website and uses the user's existing authenticated session. It provides a floating launcher, system-tray controls, global shortcut, always-on-top, Hide Conversation, and a best-effort Windows Capture Protection request. Capture exclusion is limited to demonstrated methods and supported Windows behavior. The installer and application are unsigned; Windows may show publisher trust or SmartScreen warnings.
+## Everyday use
 
-The release is accepted for personal use. Upgrade and uninstall data-preservation journeys, extended stability, and the missing-WebView2 prerequisite journey on a separate machine remain unverified. Inno Setup 7.1.1 has a deprecated architecture identifier warning and a non-commercial licensing restriction. A committed Git baseline is outstanding. See [release notes and verified checksums](docs/release/release-notes-1.0.0.md), [packaging](docs/release/packaging.md), [installation](docs/release/installation.md), [release checklist](docs/release/release-checklist.md), and [OVERLAY-007 acceptance](docs/acceptance/overlay-007.md).
+- **Bring it forward:** click the ChatOverlay taskbar/window entry, the floating launcher, or the tray icon. Double-clicking the tray icon opens the main window.
+- **Collapse and restore:** click the title-bar minimize control to show the floating launcher; click and drag the launcher to move it, then click it to restore the app. The launcher menu also has Settings and Exit.
+- **Keep it above other windows:** open Settings from the tray menu or launcher menu and toggle **Always on top**. This preference is saved.
+- **Use the shortcut:** press `Ctrl+Alt+Space` to toggle ChatOverlay's presentation. To change it, open Settings, choose **Record**, press a modifier combination and a key, and leave **Enable global shortcut** on. Use **Restore default shortcut** to return to `Ctrl+Alt+Space`, or turn the shortcut off. Windows or another app may reserve a combination.
+- **Hide the browser surface:** turn on **Hide Conversation** in Settings or the tray menu; use the same control to restore it. This does not sign you out or close the browser session.
+- **Exit completely:** choose **Exit ChatOverlay** from the tray menu or floating-launcher menu.
 
-## Architecture
+<p align="center">
+  <img src="docs/images/chatoverlay-floating-launcher.png" alt="Circular ChatOverlay floating launcher on the desktop" width="280">
+</p>
+<p align="center"><em>The floating launcher remains available after the main window collapses.</em></p>
 
-- `src/ChatOverlay`: native WPF shell, WebView2 host, navigation and profile policy.
-- `tests/ChatOverlay.Tests`: deterministic tests for first-party policy, settings migration, presentation actions, and shortcut registration coordination.
-- `scripts`: repeatable restore, build, test, format and launch commands.
-- `docs`: architecture decisions and manual acceptance procedure.
+<p align="center">
+  <img src="docs/images/chatoverlay-settings.png" alt="ChatOverlay Settings showing Always on top, Hide Conversation, Capture Protection, and shortcut controls" width="540">
+</p>
+<p align="center"><em>Settings keep the window, privacy, and shortcut controls together.</em></p>
 
-The WebView2 user data directory is `%LOCALAPPDATA%\ChatOverlay\WebView2`. It is application-owned and separate from Chrome and Edge user profiles. WebView2 owns persistence inside this directory.
+<p align="center">
+  <img src="docs/images/chatoverlay-system-tray-menu.png" alt="ChatOverlay notification-area menu with Open, Collapse, Always on top, Hide Conversation, Settings, and Exit" width="340">
+</p>
+<p align="center"><em>The tray menu provides quick access to the same presentation and privacy controls.</em></p>
 
-The app enforces one instance per user in the current Windows logon session using a SID-scoped named mutex. A subsequent launch attempts to restore and foreground the existing `ChatOverlay` window. The mutex is released on application exit. This design does not coordinate separate simultaneous Windows logon sessions.
+Settings also includes **Capture Protection**. It is off by default; see [Privacy and security](#privacy-and-security) before enabling it.
 
-Browser process recovery is bounded to two automatic controller recreations. Renderer exits trigger a page reload. Recovery reuses the same profile and restores only a safe `chatgpt.com/c/...` path without query or fragment; otherwise it returns to the ChatGPT home page. No navigation URL is written to disk. If recovery is exhausted, the user can retry manually. Temporary network failures show an error and require user retry. Unsent drafts and interrupted responses are not guaranteed to survive. A detected WebView2 Evergreen update produces a tray notice and never interrupts an active session.
+## Privacy and security
 
-Presentation preferences are stored in `%LOCALAPPDATA%\ChatOverlay\presentation-settings.json`. The app retains the always-on-top preference, Capture Protection request, and global shortcut enabled state and combination. Capture Protection is off by default and requests Windows `WDA_EXCLUDEFROMCAPTURE` for the main ChatOverlay window on Windows 10 version 2004/build 19041 or later. Settings distinguish the requested preference from the last confirmed native API result. Version 1 and 2 settings migrate to version 3; older settings leave Capture Protection disabled. The default shortcut is Ctrl+Alt+Space. Launcher position, window geometry, and opacity are not persisted. The expanded window uses 480 × 720 DIP defaults; launcher placement is initially 16 DIP from the bottom-right of the expanded window's monitor work area. A dragged launcher position is kept in memory for repeated collapse and restore during the current run and resets to the default on the next launch. Window opacity is fixed at 100%. The browser profile is separate and remains under `%LOCALAPPDATA%\ChatOverlay\WebView2`.
+- **Website-managed sign-in:** authentication and session state are managed by the ChatGPT website in a dedicated WebView2 profile at `%LOCALAPPDATA%\ChatOverlay\WebView2`. This profile is separate from Chrome and Edge profiles. Preferences are stored in `%LOCALAPPDATA%\ChatOverlay\presentation-settings.json`.
+- **Local diagnostics:** the startup log is `%LOCALAPPDATA%\ChatOverlay\Logs\startup.log`. Do not share the browser profile, credentials, or private conversations. If reporting a problem, share only relevant diagnostic lines after reviewing and redacting them.
+- **Navigation and links:** embedded navigation is limited to the app's approved HTTPS origins. Eligible user-opened external links ask for confirmation and then open in the system browser. See [navigation policy](docs/security/navigation-policy.md).
+- **Permissions:** non-user-initiated browser permission requests are denied. User-initiated prompts remain under WebView2's normal consent flow; the app does not silently grant browser permissions. See [browser permission policy](docs/security/browser-permissions.md).
+- **Transport and integration:** standard TLS validation remains enabled. ChatOverlay does not inject scripts, expose a native JavaScript bridge, inspect cookies, extract credentials/tokens, or use private APIs.
 
-The notification-area icon provides Open, Collapse, Always on top, Hide Conversation, Settings, and Exit actions. Double-clicking it restores the main window. The floating launcher also provides Settings. Settings is a single native WPF window. Hide Conversation hides the WebView2 control and shows a neutral panel while preserving the same browser session. Capture Protection separately asks Windows to exclude the main ChatOverlay window from supported capture APIs. Windows may reject the request, and a successful API response does not guarantee exclusion by every capture method. Share only the intended application window instead of broadcasting the entire desktop where the meeting software permits it. The global shortcut uses `RegisterHotKey` with a message-only window and `MOD_NOREPEAT`; it does not install a keyboard hook. Reserved and unsupported combinations are rejected. If a new registration conflicts, ChatOverlay attempts to restore the previous registration and reports whether rollback succeeded. Windows may reserve additional combinations or another application may acquire a shortcut after it has been configured.
+### Hide Conversation and Capture Protection are different
 
-## Security and navigation
+**Hide Conversation** changes what ChatOverlay displays: it hides the WebView2 surface and shows a neutral panel while preserving the same browser and session.
 
-Embedded top-level navigation is HTTPS-only and restricted to the exact origins `https://chatgpt.com:443` and `https://auth.openai.com:443`. Untrusted redirects are blocked. Eligible direct user links to other HTTPS origins require a native confirmation that displays the origin before opening the system browser; sensitive URL shapes are blocked. User-initiated trusted popups use a separate WebView2 in the same environment/profile. Other popups are blocked. See [navigation policy](docs/security/navigation-policy.md); supported social sign-in top-level hosts remain a manual compatibility check rather than a wildcard trust rule.
+**Capture Protection** is an optional request to Windows using `SetWindowDisplayAffinity` (`WDA_EXCLUDEFROMCAPTURE`) for the **main application window**. It is disabled by default and requires Windows 10 version 2004/build 19041 or later. Windows and individual capture methods may not honor it consistently. It does not bypass monitoring, recording, or assessment systems and is not universal capture protection. See [Capture Protection boundaries](docs/security/capture-protection.md) and [privacy boundaries](docs/security/privacy-boundaries.md).
 
-Non-user-initiated browser permission requests are denied. User-initiated requests use WebView2's default consent behavior and preserve its profile-managed user choices; the application never sets a permission to Allow. Downloads retain WebView2's user-facing save dialog, and uploads remain the normal website file picker flow. DevTools and web messaging are disabled. No host objects, injected scripts, cookie access, token extraction or private APIs are used. WebView2's normal TLS validation remains enabled.
+<p align="center">
+  <img src="docs/images/chatoverlay-capture-protection.png" alt="Capture Protection enabled in ChatOverlay Settings, with Windows-accepted status and a warning that capture methods may still expose content" width="540">
+</p>
+<p align="center"><em>This demonstrates the enabled setting and reported Windows status. The user reported compatibility on a tested capture route; it is not proof of universal capture exclusion.</em></p>
 
-Navigation failures and browser process failures are presented in the window without logging credentials, URL query strings, or conversation content. The browser profile is persistent and contains sensitive sign-in state, so protect the Windows account and do not copy or commit that directory.
+## Troubleshooting
 
-## Dependencies
+| Problem | What to try |
+|---|---|
+| ChatOverlay does not start | Check that another instance is not already running in the tray. Confirm WebView2 Evergreen Runtime is installed. If needed, review `startup.log` and share only redacted, relevant lines. |
+| Setup says WebView2 is missing | Install the [Evergreen Runtime from Microsoft](https://developer.microsoft.com/microsoft-edge/webview2/), then rerun Setup. This flow has not been tested on a separate missing-runtime machine. |
+| ChatGPT stays on the loading or error surface | Check connectivity, wait briefly, and use the app's Retry control. Complete sign-in through the normal ChatGPT website. Browser recovery is bounded; some interrupted responses or unsent drafts may not be recoverable. |
+| Shortcut does not work | Another application or Windows may own the combination. Open Settings from the tray or launcher, choose a different shortcut, or disable it. |
+| A second launch appears to do nothing | ChatOverlay enforces one instance per user in the current Windows logon session and attempts to foreground the existing window. Check the tray if it is collapsed. |
+| Conversation content is hidden | Turn off **Hide Conversation** from Settings or the tray menu. This feature does not end the session. |
 
-- Microsoft.Web.WebView2 `1.0.4370.26` (stable, pinned).
-- Microsoft.NET.Test.Sdk `17.14.1`, xunit `2.9.3`, xunit.runner.visualstudio `3.1.4`, coverlet.collector `6.0.4` from the existing xUnit template.
+When reporting an issue, include the ChatOverlay version, Windows version, and steps to reproduce. Never send your WebView2 profile, passwords, authentication data, or private conversation content. See [privacy guidance](docs/security/privacy-boundaries.md).
 
-Package versions are declarations. They become restored dependencies only after `scripts/restore.ps1` succeeds. `packages.lock.json` files are generated and retained after restore.
+## Release status
 
-## Limitations
+**V1.0.0 — ACCEPTED_FOR_PERSONAL_USE**
 
-The global shortcut responds while the main window is collapsed because its native message target is independent of the window's visibility. The shortcut and tray icon are registered per running process and are released during application shutdown. Browser initialization, authentication, ChatGPT conversations, and rendering require manual desktop acceptance on the target machine. Unit tests exercise first-party state and registration coordination; they do not verify native hotkey delivery, notification-area behavior, or WebView2 runtime integration.
+The user reports 133/133 Debug tests, 133/133 Release tests, 20/20 performance sampler tests, all 18 installed-application checks, a clean dependency audit, successful packaging, and successful compiler verification. During release closure, the release verifier independently verified the existing 480-file publish payload and installer checksum. See the [release notes and checksums](docs/release/release-notes-1.0.0.md) and [acceptance record](docs/acceptance/overlay-007.md). Passing tests and one accepted runtime setup do not establish complete security or universal compatibility.
 
-See [manual acceptance](docs/acceptance/manual-browser.md), [OVERLAY-005B acceptance](docs/acceptance/overlay-005b.md), [OVERLAY-006 acceptance](docs/acceptance/overlay-006.md), [OVERLAY-005D Capture Protection acceptance](docs/acceptance/overlay-005d.md), and the architecture records in `docs/decisions/`.
+Outstanding limits are documented: the app and installer are unsigned; upgrade, reinstall, and uninstall data-preservation journeys and extended stability remain unverified; the missing-WebView2 flow has not been tested on a separate machine; Capture Protection varies by Windows behavior and capture method; broader Windows compatibility remains unverified; and the Inno Setup 7.1.1 compiler has a deprecated architecture identifier warning and a non-commercial licensing restriction. A committed Git baseline is also outstanding.
 
-Security architecture, findings, origin policy, permission policy, remediation status and privacy limits are documented in the [threat model](docs/security/threat-model.md), [source review](docs/security/security-review.md), [remediation register](docs/security/security-remediation.md), [navigation policy](docs/security/navigation-policy.md), [browser permissions](docs/security/browser-permissions.md), [privacy boundaries](docs/security/privacy-boundaries.md), and [Capture Protection boundaries](docs/security/capture-protection.md).
+## Build from source
+
+### Developer prerequisites
+
+- Windows x64 and PowerShell 5.1 or later.
+- Git and the **.NET 10 SDK selected by `global.json`** (currently SDK `10.0.404`).
+- Network access to the configured NuGet source for package restoration.
+- WebView2 Evergreen Runtime to run the desktop application.
+- Inno Setup 7.1.1 only to build the Windows installer. Its compiler licensing is restricted to non-commercial use.
+
+Visual Studio and Visual Studio Build Tools are not required; use the .NET CLI. The packaged application does not require source-build tools.
+
+### Clone and build
+
+Replace `<repository-url>` with the repository's clone URL:
+
+```powershell
+git clone <repository-url>
+cd chat-overlay
+.\scripts\restore.ps1
+.\scripts\build.ps1 -Configuration Debug
+.\scripts\run.ps1 -Configuration Debug
+.\scripts\test.ps1 -Configuration Debug
+.\scripts\build.ps1 -Configuration Release
+.\scripts\test.ps1 -Configuration Release
+.\scripts\verify-format.ps1
+.\scripts\audit.ps1
+```
+
+Normal restore uses the checked-in NuGet configuration and locked dependency graph. Build, test, formatting verification, and audit scripts use `--no-restore`; restore first. To intentionally update locks after a dependency change, run `.\scripts\restore.ps1 -UpdateLockFiles` and review the diff. Package versions are pinned; do not update them as part of an ordinary build.
+
+To run the deterministic performance sampler tests, use `.\scripts\test-measure-performance.ps1`. For local sampling instructions, see the [performance baseline](docs/performance/baseline.md).
+
+### Build a release package
+
+Release scripts resolve the repository and SDK relative to their own locations. They refuse to overwrite existing release output:
+
+```powershell
+.\scripts\publish.ps1 -Version 1.0.0
+.\scripts\build-installer.ps1 -Version 1.0.0
+.\scripts\verify-release.ps1 -Version 1.0.0
+```
+
+See [packaging](docs/release/packaging.md), [installation](docs/release/installation.md), and the [release checklist](docs/release/release-checklist.md).
+
+### Repository map
+
+| Path | Contents |
+|---|---|
+| `src/ChatOverlay` | WPF shell, WebView2 hosting, navigation policy, and Windows integration. |
+| `tests/ChatOverlay.Tests` | Deterministic tests for first-party application logic. |
+| `scripts` | Restore, build, test, formatting, audit, run, performance, and packaging workflows. |
+| `docs/decisions` | Architecture decisions. |
+| `docs/security` | Threat model, navigation, permissions, and privacy boundaries. |
+| `docs/performance` | Measurement method and performance findings. |
+| `docs/release` | Installation instructions, packaging, checklist, and release notes. |
+
+## Project information
+
+Created by **tommyokoyo**.
+
+No `LICENSE` file is included. This repository does not declare an open-source license or grant commercial redistribution rights; contact the author for permission before redistributing the software.
+
+ChatOverlay is an independent project and is not affiliated with, endorsed by, or sponsored by OpenAI or Microsoft. ChatGPT and Microsoft WebView2 are products and marks of their respective owners.

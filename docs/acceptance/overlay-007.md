@@ -43,7 +43,7 @@ Use [the installed-app acceptance checklist](../release/release-checklist.md#ins
 
 ## Current results and limitations
 
-The packaging definition and scripts are implemented. OVERLAY-007A reports successful self-contained win-x64 publishing and a publish checksum manifest, accepted based on user-reported local verification. Runtime behavior in the installed self-contained build, runtime detection on machines lacking WebView2, and install/upgrade/uninstall acceptance remain unverified. The installer is unsigned and no signing certificate is configured. No files were staged or committed.
+The packaging definition and scripts are implemented. The user reports successful V1.0.0 packaging and confirms that all 18 installed-application acceptance checks passed; the artifact verifier also passed during OVERLAY-007C. Upgrade, reinstall, and uninstall data-preservation journeys remain unverified, as do extended stability, a separate-machine missing-WebView2 scenario, and broader distribution readiness. Capture Protection remains limited to demonstrated methods and supported Windows behavior. The application and installer are unsigned, and no files were staged or committed.
 
 **OVERLAY-007 — INSTALLED_APPLICATION_ACCEPTED. OVERLAY-007C closes V1.0.0 for personal use. Full distribution and installation lifecycle verification remain outstanding.**
 
