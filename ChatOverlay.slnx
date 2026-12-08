@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="src/ChatOverlay/ChatOverlay.csproj" />
+  <Project Path="tests/ChatOverlay.Tests/ChatOverlay.Tests.csproj" />
+</Solution>

@@ -1,0 +1,15 @@
+.local-tooling/
+artifacts/
+**/bin/
+**/obj/
+**/TestResults/
+*.user
+*.suo
+.vs/
+.vscode/
+*.tmp
+*.temp
+*.log
+user-data/
+browser-data/
+*.secrets.json
